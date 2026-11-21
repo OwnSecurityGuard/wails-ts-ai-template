@@ -1,0 +1,13 @@
+# gofmt 是本项目 README 里写下的验收门（`gofmt -l internal/ main.go` 必须为空）。
+# Windows 上 core.autocrlf=true 时，任何一次 checkout 都会把 .go 落成 CRLF，
+# 于是这道门对全新克隆的仓库必然报"全部文件未格式化"——假阳性，但会让人以为底座坏了。
+# 锁定 LF，让 checkout 与 gofmt 的判定一致。
+*.go text eol=lf
+
+# 同理：bash 脚本的 shebang 在 CRLF 下会变成 "/usr/bin/env bash\r"，Linux/macOS 直接执行失败；
+# CI 的 scripts/check.sh 与 build/linux 下所有 *.sh 都走这条。
+*.sh text eol=lf
+
+# fork 后这些文件由使用者填写，不参与换行归一化争议，也不该被误当二进制。
+*.yml text eol=lf
+*.md text eol=lf

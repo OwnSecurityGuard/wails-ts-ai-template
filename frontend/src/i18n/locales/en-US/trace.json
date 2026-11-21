@@ -1,0 +1,20 @@
+{
+  "title": "AI Trace Inspector",
+  "subtitle": "Eino calls and live events",
+  "allSessions": "All sessions",
+  "sessionFilter": "Session filter",
+  "runs": "Runs",
+  "runCount": "{{total}} runs",
+  "live": "Live",
+  "idle": "Idle",
+  "running": "Generating · {{title}}",
+  "lastTool": "Tool: {{name}}",
+  "lastError": "Run failed",
+  "lastTrace": "Trace updated",
+  "lastDone": "Generation finished",
+  "noRuns": "No runs recorded yet",
+  "noRunsHint": "Send a message in chat and model/tool calls will show up here.",
+  "refresh": "Refresh",
+  "loadFailed": "Load failed: {{message}}",
+  "sessionUnknown": "Session #{{id}}"
+}

@@ -1,0 +1,22 @@
+{
+  "aiTitle": "AI 服务配置",
+  "aiHint": "这里存的是 OpenAI 兼容端点的连接参数，会写进本地库；凭据不在其中。",
+  "baseUrl": "接口地址",
+  "model": "模型名",
+  "temperature": "温度（0–2）",
+  "contextWindow": "上下文条数（1–200 的整数）",
+  "timeoutSeconds": "单次请求超时（1–300 秒）",
+  "rangeInvalid": "温度要在 0 到 2 之间，上下文条数要是 1 到 200 的整数，超时要是 1 到 300 秒。",
+  "save": "保存",
+  "saving": "保存中…",
+  "saved": "已保存",
+  "credentialTitle": "凭据",
+  "credentialConfigured": "已配置",
+  "credentialMissing": "未配置",
+  "credentialHint": "内存覆盖，优先级高于环境变量；进程退出就消失，绝不写进数据库。清空后保存即撤销覆盖——若设了环境变量，会回落到它。",
+  "credentialLabel": "临时凭据",
+  "credentialSave": "写入内存",
+  "credentialClear": "清空覆盖",
+  "credentialSaved": "凭据已写入内存",
+  "credentialCleared": "已清空内存覆盖"
+}

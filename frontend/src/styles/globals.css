@@ -1,0 +1,209 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/fraunces";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-heading: var(--font-heading-family);
+    --font-sans: 'Geist Variable', sans-serif;
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-accent-warm: var(--accent-warm);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+    /* §0.9 E27：@custom-variant dark 只驱动 Tailwind 的 dark: 工具类，
+       不管 UA 默认样式。缺这一行的话深色下滚动条、表单控件、select 弹层还是浅色底。 */
+    color-scheme: light;
+    /* 浅色人格：暖调。衬线标题只在浅色生效（--font-heading-family 随主题换）。 */
+    --font-heading-family: 'Fraunces Variable', Georgia, serif;
+    --background: oklch(0.977 0.008 85);
+    --foreground: oklch(0.27 0.03 60);
+    --card: oklch(0.995 0.003 85);
+    --card-foreground: oklch(0.27 0.03 60);
+    --popover: oklch(0.995 0.003 85);
+    --popover-foreground: oklch(0.27 0.03 60);
+    --primary: oklch(0.55 0.19 45);
+    --primary-foreground: oklch(0.985 0.005 85);
+    --secondary: oklch(0.94 0.02 85);
+    --secondary-foreground: oklch(0.35 0.04 60);
+    --muted: oklch(0.94 0.02 85);
+    --muted-foreground: oklch(0.55 0.04 70);
+    --accent: oklch(0.94 0.025 80);
+    --accent-foreground: oklch(0.35 0.04 60);
+    --accent-warm: oklch(0.27 0.03 60);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.89 0.03 85);
+    --input: oklch(0.89 0.03 85);
+    --ring: oklch(0.55 0.19 45);
+    --chart-1: oklch(0.55 0.19 45);
+    --chart-2: oklch(0.65 0.12 160);
+    --chart-3: oklch(0.6 0.1 250);
+    --chart-4: oklch(0.7 0.1 85);
+    --chart-5: oklch(0.45 0.08 300);
+    --radius: 0.75rem;
+    --sidebar: oklch(0.955 0.015 85);
+    --sidebar-foreground: oklch(0.27 0.03 60);
+    --sidebar-primary: oklch(0.55 0.19 45);
+    --sidebar-primary-foreground: oklch(0.985 0.005 85);
+    --sidebar-accent: oklch(0.92 0.03 80);
+    --sidebar-accent-foreground: oklch(0.35 0.04 60);
+    --sidebar-border: oklch(0.89 0.03 85);
+    --sidebar-ring: oklch(0.55 0.19 45);
+}
+
+.dark {
+    color-scheme: dark;
+    /* 深色人格：霓虹玻璃。标题回无衬线。 */
+    --font-heading-family: 'Geist Variable', sans-serif;
+    --background: oklch(0.16 0.015 260);
+    --foreground: oklch(0.93 0.01 250);
+    --card: oklch(0.21 0.02 260);
+    --card-foreground: oklch(0.93 0.01 250);
+    --popover: oklch(0.21 0.02 260);
+    --popover-foreground: oklch(0.93 0.01 250);
+    --primary: oklch(0.8 0.13 210);
+    --primary-foreground: oklch(0.16 0.02 260);
+    --secondary: oklch(0.26 0.02 260);
+    --secondary-foreground: oklch(0.93 0.01 250);
+    --muted: oklch(0.26 0.02 260);
+    --muted-foreground: oklch(0.68 0.02 250);
+    --accent: oklch(0.28 0.03 260);
+    --accent-foreground: oklch(0.93 0.01 250);
+    --accent-warm: oklch(0.75 0.12 300);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.8 0.13 210);
+    --chart-1: oklch(0.8 0.13 210);
+    --chart-2: oklch(0.75 0.12 300);
+    --chart-3: oklch(0.7 0.12 160);
+    --chart-4: oklch(0.75 0.1 85);
+    --chart-5: oklch(0.65 0.1 250);
+    --radius: 0.625rem;
+    --sidebar: oklch(0.19 0.02 260);
+    --sidebar-foreground: oklch(0.93 0.01 250);
+    --sidebar-primary: oklch(0.8 0.13 210);
+    --sidebar-primary-foreground: oklch(0.16 0.02 260);
+    --sidebar-accent: oklch(0.26 0.02 260);
+    --sidebar-accent-foreground: oklch(0.93 0.01 250);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.8 0.13 210);
+    /* 特效层原料：玻璃底/描边/发光/渐变。只在本文件消费，不进组件 className。 */
+    --glass-bg: linear-gradient(160deg, oklch(1 0 0 / 6%), oklch(1 0 0 / 2%));
+    --glass-border: oklch(1 0 0 / 12%);
+    --glow: 0 0 12px oklch(0.8 0.13 210 / 15%);
+    --gradient-primary: linear-gradient(90deg, oklch(0.8 0.13 210), oklch(0.75 0.12 300));
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-heading-family);
+  }
+}
+
+/* 深色特效层：只给三类大面积元素上玻璃（card/sidebar/titlebar），
+   气泡/芯片/按钮不上 blur（WebView2 性能对策，spec §4.3）。
+   真机卡顿降级：把 blur 行删掉即回半透明实色，组件零改动。 */
+@layer components {
+  .dark [data-slot="card"] {
+    background-image: var(--glass-bg);
+    backdrop-filter: blur(12px);
+    border-color: var(--glass-border);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 8%);
+  }
+  .dark [data-slot="sidebar-inner"] {
+    background-image: var(--glass-bg);
+    backdrop-filter: blur(12px);
+  }
+  .dark [data-slot="titlebar"] {
+    background-image: var(--glass-bg);
+    backdrop-filter: blur(12px);
+    border-color: var(--glass-border);
+  }
+  .dark [data-slot="sidebar-menu-button"][data-active="true"] {
+    background-image: var(--gradient-primary);
+    color: var(--sidebar-primary-foreground);
+  }
+  /* spec §1.2：用户气泡 = 青紫渐变 16% 底 + 青色 35% 描边 + --glow，不上 blur（小元素性能对策）。
+     深色下把 primary 实底换成暗玻璃底，渐变才透得出来；浅色仍是陶土橙实底。 */
+  .dark [data-slot="user-bubble"] {
+    background-color: oklch(0.21 0.02 260);
+    background-image: linear-gradient(135deg, oklch(0.8 0.13 210 / 16%), oklch(0.75 0.12 300 / 16%));
+    border: 1px solid oklch(0.8 0.13 210 / 35%);
+    box-shadow: var(--glow);
+    color: var(--foreground);
+  }
+  /* spec §1.1：浅色人格的暖棕软阴影，只给卡片与浮动输入区这类浮层。
+     深色那边已有 inset 高光，用 :not(.dark) 避开互相覆盖。 */
+  :root:not(.dark) [data-slot="card"],
+  :root:not(.dark) [data-slot="chat-composer"] {
+    box-shadow: 0 2px 10px oklch(0.45 0.06 60 / 10%);
+  }
+}
+
+/* 系统偏好"减少动态效果"时统一关掉入场/脉冲动画与玻璃模糊。
+   桌面应用长时间驻留，前庭敏感用户不该被持续动画影响；WebView2 上也能省一层合成。 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .dark [data-slot="card"],
+  .dark [data-slot="sidebar-inner"],
+  .dark [data-slot="titlebar"] {
+    backdrop-filter: none;
+  }
+}

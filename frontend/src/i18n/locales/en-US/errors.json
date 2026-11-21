@@ -1,0 +1,11 @@
+{
+  "db.init_failed": "Database operation failed",
+  "db.not_found": "Record not found",
+  "settings.invalid_key": "Unknown setting key",
+  "validation.failed": "Input did not pass validation",
+  "ai.key_missing": "No credential available — fill it in on the Settings page or set the environment variable",
+  "ai.model_call_failed": "Model call failed",
+  "ai.run_cancelled": "Generation cancelled",
+  "ai.tool_failed": "Tool call failed",
+  "dialog.unavailable": "Folder picker unavailable"
+}

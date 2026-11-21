@@ -1,0 +1,22 @@
+.task
+.wails
+.superpowers/
+.workbuddy/
+bin
+frontend/dist/*
+!frontend/dist/.gitkeep
+frontend/node_modules
+frontend/bindings/
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+
+# 根目录 go build 产物（模板只忽略 bin/）：Windows 是 *.exe，类 Unix 是无扩展名的 /{{.BinaryName}}
+*.exe
+/{{.BinaryName}}
+
+# 本地填写的凭据；.env.example 是入库的空白模板，不要忽略它
+.env
+.env.local
+.env.*.local

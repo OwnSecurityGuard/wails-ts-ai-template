@@ -1,0 +1,22 @@
+{
+  "aiTitle": "AI service settings",
+  "aiHint": "Connection parameters for an OpenAI-compatible endpoint, stored in the local database. Credentials are not stored here.",
+  "baseUrl": "Base URL",
+  "model": "Model",
+  "temperature": "Temperature (0–2)",
+  "contextWindow": "Context messages (integer 1–200)",
+  "timeoutSeconds": "Request timeout (1–300 seconds)",
+  "rangeInvalid": "Temperature must be between 0 and 2, context an integer from 1 to 200, and timeout 1 to 300 seconds.",
+  "save": "Save",
+  "saving": "Saving…",
+  "saved": "Saved",
+  "credentialTitle": "Credential",
+  "credentialConfigured": "Configured",
+  "credentialMissing": "Not configured",
+  "credentialHint": "In-memory override, takes precedence over the environment variable; disappears when the process exits and is never written to the database. Clear it and save to revoke the override — an environment variable will take over if one is set.",
+  "credentialLabel": "Temporary credential",
+  "credentialSave": "Store in memory",
+  "credentialClear": "Clear override",
+  "credentialSaved": "Credential stored in memory",
+  "credentialCleared": "In-memory override cleared"
+}

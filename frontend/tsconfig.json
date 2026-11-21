@@ -1,0 +1,37 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "useDefineForClassFields": true,
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    /* 浏览器这个 program 不该看见 node 全局：置空后 src/** 里写 `Buffer` 或 `__dirname`
+       会当场红（实测 TS2591），而不是过了三道门、在浏览器运行时才炸。
+       两个 vite/vitest 配置文件需要 node 类型，所以它们归 tsconfig.node.json 那个 program
+       —— 不要把那两个文件加回这里的 include：node 的全局声明是程序级的，进来就整包可用。 */
+    "types": [],
+
+    /* Bundler mode */
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+
+    /* 路径别名：shadcn 与我们的 feature 代码都用 @/ 指 src/ */
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+
+    /* Linting —— strict 与 noImplicitAny 都开（模板原本把 noImplicitAny 关了，实测开着也过）；
+       未用变量交给 ESLint，因为生成物里必有未用 import（见下） */
+    "strict": true,
+    "noImplicitAny": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false
+  },
+  "include": ["src", "bindings"]
+}

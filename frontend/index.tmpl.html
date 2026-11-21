@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- 启动首帧防闪：必须同步执行、必须在 Vite 注入的 CSS link 与 module script 之前。
+         next-themes 的 ThemeProvider 要等 React 挂载（还要先 await 一次语言读取）才管理 class，
+         那之前 CSS 的 :root 是浅色人格；深色用户会先看到一屏浅色再翻深。
+         这段脚本把 localStorage 里的偏好提前落到 <html>，并给 canvas 一个实底，
+         配合 main.go 的 Hidden: true，窗口显示时首帧颜色就已经是对的。
+         色值与 src/lib/window-theme.ts 的 WINDOW_BACKGROUND 是两份事实源，
+         startup-theme.test.tsx 的 parity 断言钉住两边。 -->
+    <script id="startup-theme">
+      (function () {
+        var pref = null;
+        try {
+          pref = window.localStorage.getItem("ui-theme");
+        } catch (e) {}
+        var systemDark = false;
+        try {
+          systemDark = !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        } catch (e) {}
+        var dark = pref === "dark" || ((!pref || pref === "system") && systemDark);
+        var root = document.documentElement;
+        root.classList.toggle("dark", dark);
+        root.style.backgroundColor = dark ? "#0a0d14" : "#faf7f1";
+        root.setAttribute("data-ui-theme", dark ? "dark" : "light");
+      })();
+    </script>
+    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>{{.ProductName}}</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

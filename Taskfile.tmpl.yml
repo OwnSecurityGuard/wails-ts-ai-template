@@ -1,0 +1,130 @@
+version: '3'
+
+vars:
+  APP_NAME: "{{.BinaryName}}"
+  BIN_DIR: "bin"
+  PACKAGE_MANAGER: '{{.Opn}}.PACKAGE_MANAGER | default "npm"{{.Cls}}'
+  VITE_PORT: '{{.Opn}}.WAILS_VITE_PORT | default 9245{{.Cls}}'
+  # Target OS for build/package/run. Defaults to the host OS, and is overridden
+  # by `wails3 build GOOS=...` (or the GOOS env var) for cross-compilation. The
+  # tasks below dispatch to the matching platform Taskfile via this variable.
+  GOOS: '{{.Opn}}.GOOS | default OS{{.Cls}}'
+
+includes:
+  common: ./build/Taskfile.yml
+  windows: ./build/windows/Taskfile.yml
+  darwin: ./build/darwin/Taskfile.yml
+  linux: ./build/linux/Taskfile.yml
+  ios: ./build/ios/Taskfile.yml
+  android: ./build/android/Taskfile.yml
+
+tasks:
+  setup:
+    summary: 幂等初始化（装前端依赖 + 生成 bindings），fresh clone 后跑这一条
+    cmds:
+      - task: common:install:frontend:deps
+      - wails3 generate bindings -ts -i -d frontend/bindings
+
+  check:
+    summary: 本地与 CI 共用的全部门禁（见 scripts/check.sh）
+    cmds:
+      - sh scripts/check.sh
+
+  version:sync:
+    summary: 把 VERSION 同步到 build/config.yml 与 frontend/package.json
+    cmds:
+      - node scripts/sync-version.mjs
+
+  release:check:
+    summary: 发版预检（版本无漂移 + 全部门禁 + 工作树干净 + tag 未占；不打 tag、不 push）
+    cmds:
+      - node scripts/sync-version.mjs --check
+      - task: check
+      - |
+        tag="v$(cat VERSION)"
+        if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+          echo "release: 工作树有未提交改动，先提交或 stash 再发版" >&2
+          git status --short >&2
+          exit 1
+        fi
+        if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+          echo "release: tag $tag 已存在" >&2
+          exit 1
+        fi
+        echo "release: $tag 可以打标签（本任务不会打 tag、不会 push）"
+
+  release:build:
+    summary: 产出发布包（清场 + 门禁 + 构建 + 打包；不做任何发布动作）
+    cmds:
+      - task: clean
+      - task: check
+      - task: build
+      - task: package
+
+  release:note:
+    summary: 打印人工发版清单（打 tag 与 push 由维护者自己执行）
+    cmds:
+      - |
+        v=$(cat VERSION)
+        echo "1. CHANGELOG.md: 把 [Unreleased] 改标题为 [$v] - 今天日期"
+        echo "2. task release:check && task release:build"
+        echo "3. git tag -a v$v -m 'v$v'"
+        echo "4. git push origin v$v （本模板不会替你 push）"
+
+  clean:
+    summary: 清掉本机构建产物（bin/、dist 内容、散落的 syso/exe~），不动源文件
+    cmds:
+      - rm -rf bin
+      - mkdir -p frontend/dist
+      - find frontend/dist -mindepth 1 ! -name .gitkeep -exec rm -rf {} +
+      - find . -maxdepth 2 \( -name "*.syso" -o -name "*.exe~" \) -delete
+
+  build:
+    summary: Builds the application
+    cmds:
+      - task: "{{.Opn}}.GOOS{{.Cls}}:build"
+
+  package:
+    summary: Packages a production build of the application
+    cmds:
+      - task: "{{.Opn}}.GOOS{{.Cls}}:package"
+
+  run:
+    summary: Runs the application
+    cmds:
+      - task: "{{.Opn}}.GOOS{{.Cls}}:run"
+
+  dev:
+    summary: Runs the application in development mode
+    cmds:
+      - wails3 dev -config ./build/config.yml -port {{.Opn}}.VITE_PORT{{.Cls}}
+
+  install:msix:tools:
+    summary: Installs tools required for Windows MSIX packaging
+    cmds:
+      - task: windows:install:msix:tools
+
+  setup:docker:
+    summary: Builds Docker image for cross-compilation (~800MB download)
+    cmds:
+      - task: common:setup:docker
+
+  build:server:
+    summary: Builds the application in server mode (no GUI, HTTP server only)
+    cmds:
+      - task: common:build:server
+
+  run:server:
+    summary: Runs the application in server mode
+    cmds:
+      - task: common:run:server
+
+  build:docker:
+    summary: Builds a Docker image for server mode deployment
+    cmds:
+      - task: common:build:docker
+
+  run:docker:
+    summary: Builds and runs the Docker image
+    cmds:
+      - task: common:run:docker

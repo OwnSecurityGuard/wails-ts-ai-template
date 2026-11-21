@@ -1,0 +1,49 @@
+name: CI
+
+# 模板自身的门禁：任何 PR 都必须证明 fresh clone 能过全套检查。
+# 命令与本地 task check 完全同源（scripts/check.sh），不存在"本地绿 CI 红"的两套真相。
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    name: 门禁 / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 装 Go（版本跟随 go.mod 的 directive）
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: 装 Node（版本跟随 .nvmrc）
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: 装 wails3 CLI
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+
+      - name: 装前端依赖
+        run: npm --prefix frontend ci
+
+      # bindings 是 gitignore 生成物，CI 里必须显式生成；顺序在门禁之前，
+      # 因为 typecheck/test 直接 import 它。ensure-bindings 钩子是本地兜底，CI 不依赖它。
+      - name: 生成 bindings
+        run: wails3 generate bindings -ts -i -d frontend/bindings
+
+      - name: 跑门禁
+        shell: bash
+        run: bash scripts/check.sh

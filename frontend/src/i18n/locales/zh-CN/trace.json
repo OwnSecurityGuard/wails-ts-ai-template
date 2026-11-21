@@ -1,0 +1,20 @@
+{
+  "title": "AI Trace 观察窗",
+  "subtitle": "Eino 调用记录与实时事件",
+  "allSessions": "全部会话",
+  "sessionFilter": "会话筛选",
+  "runs": "运行记录",
+  "runCount": "共 {{total}} 轮",
+  "live": "实时",
+  "idle": "空闲",
+  "running": "生成中 · {{title}}",
+  "lastTool": "工具：{{name}}",
+  "lastError": "运行失败",
+  "lastTrace": "记录已更新",
+  "lastDone": "生成结束",
+  "noRuns": "还没有运行记录",
+  "noRunsHint": "在聊天页发一轮消息，模型与工具调用会出现在这里。",
+  "refresh": "刷新",
+  "loadFailed": "读取失败：{{message}}",
+  "sessionUnknown": "会话 #{{id}}"
+}

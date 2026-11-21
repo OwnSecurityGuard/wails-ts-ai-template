@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    /* 这两个文件由 node 加载（vite/vitest 自己 import 它们），所以只有这个 program 需要 node 全局。
+       浏览器代码在 tsconfig.json 那个 program 里，types 是空的——两边各得其所。 */
+    "types": ["node"]
+  },
+  "include": ["vite.config.ts", "vitest.config.ts"]
+}

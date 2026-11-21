@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=https://v3.wails.io/schemas/template.v3.json
+name: "Wails TS AI"
+shortname: wails-ts-ai
+author: OwnSecurityGuard
+description: "Wails3 + React + TypeScript + shadcn/ui + Eino ADK desktop app template: workspaces, SQLite, AI streaming with tool calls, trace viewer and self-updater"
+helpurl: https://github.com/OwnSecurityGuard/wails-ts-ai-template
+version: v0.0.1
+wailsVersion: 3
+typescript: true

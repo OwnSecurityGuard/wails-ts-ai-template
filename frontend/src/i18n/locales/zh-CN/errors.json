@@ -1,0 +1,11 @@
+{
+  "db.init_failed": "数据库操作失败",
+  "db.not_found": "记录不存在",
+  "settings.invalid_key": "设置项不认识",
+  "validation.failed": "填写的内容不符合要求",
+  "ai.key_missing": "没有可用的凭据，请在设置页填写或先设环境变量",
+  "ai.model_call_failed": "模型调用失败",
+  "ai.run_cancelled": "已取消本次生成",
+  "ai.tool_failed": "工具调用失败",
+  "dialog.unavailable": "文件夹选择器不可用"
+}
