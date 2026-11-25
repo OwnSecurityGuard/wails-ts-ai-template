@@ -39,6 +39,7 @@ func init() {
 	application.RegisterEvent[ai.ToolEvent](ai.EventTool)
 	application.RegisterEvent[ai.ErrorEvent](ai.EventError)
 	application.RegisterEvent[ai.DoneEvent](ai.EventDone)
+	application.RegisterEvent[ai.ConfirmEvent](ai.EventConfirm)
 	application.RegisterEvent[ai.TraceEvent](ai.EventTrace)
 
 	// 本地观测：全局注册一次 callbacks.Handler。必须在任何一轮开始之前，
@@ -77,7 +78,14 @@ func main() {
 	emitter := lazyEmitter{log: newRuntimeLogger(cfg.DataDir)}
 	// ModelFactory 就是 provider 缝：接新后端时在这里换实现，不必动 service/ai。
 	// 目前只有 OpenAI 兼容一种实现，所以不搞 provider 注册表；retry 是通用装饰器。
-	chat := service.NewChatService(db, settings, cfg.AIAPIKey, ai.WithRetry(ai.NewOpenAIModel), emitter, runner)
+	// 工具是另一条缝：组合根注册 provider，service 只按 workspace 开关解析。
+	// 加外部工具（例如 MCP client）时在这里 Register 一个新 ToolProvider 即可。
+	confirmer := ai.NewConfirmGate(emitter)
+	registry := ai.NewToolRegistry(ai.DefaultToolTimeout, confirmer)
+	if err := registry.Register(ai.BuiltinToolProvider{}); err != nil {
+		exitFail(cfg.DataDir, "tool registry", err)
+	}
+	chat := service.NewChatService(db, settings, cfg.AIAPIKey, ai.WithRetry(ai.NewOpenAIModel), emitter, runner, registry, confirmer)
 	// trace 观察窗只管建窗/聚焦，数据仍由 ChatService 提供；不持有 DB，也不碰凭据。
 	traceWindow := service.NewTraceWindowService()
 	// 更新策略服务在 application.New 之前构造：启动时同步读一次缓存，让

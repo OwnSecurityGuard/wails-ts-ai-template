@@ -20,7 +20,9 @@ func newTimeoutChat(t *testing.T, factory ai.ModelFactory) *ChatService {
 			return &stubModel{}, nil
 		}
 	}
-	return NewChatService(s, NewSettingsService(s), "env-cred", factory, &collectEmitter{}, ai.NewRunner())
+	em := &collectEmitter{}
+	registry, gate := newTestTools(em)
+	return NewChatService(s, NewSettingsService(s), "env-cred", factory, em, ai.NewRunner(), registry, gate)
 }
 
 func TestTimeoutFromSettingsIsPassedToModelFactory(t *testing.T) {

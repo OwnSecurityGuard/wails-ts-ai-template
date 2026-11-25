@@ -38,6 +38,7 @@ const TOOL_LABELS: Record<string, string> = {
   query_items: "workspace:toolQueryItems",
   current_time: "workspace:toolCurrentTime",
   workspace_files: "workspace:toolWorkspaceFiles",
+  workspace_write: "workspace:toolWorkspaceWrite",
 };
 
 // 当前工作区的设置页：记忆、工具/技能、专属目录、改名与删除。

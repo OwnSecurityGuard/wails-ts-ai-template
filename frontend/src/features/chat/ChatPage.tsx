@@ -21,6 +21,7 @@ import type { ToolChip, ToolStatus } from "@/features/chat/reducer";
 import { TracePanel } from "@/features/chat/TracePanel";
 import {
   chatBusy,
+  confirmTool,
   createSession,
   deleteSession,
   listMessages,
@@ -29,7 +30,7 @@ import {
   sendChat,
   stopChat,
 } from "@/lib/api";
-import type { ChatMessage, ChatSession, TraceRun } from "@/lib/api";
+import type { ChatMessage, ChatSession, ConfirmEvent, TraceRun } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { subscribeAi } from "@/lib/events";
 import { useUI } from "@/lib/ui-store";
@@ -51,6 +52,8 @@ export function ChatPage() {
   const [traces, setTraces] = useState<TraceRun[]>([]);
   const [traceOpen, setTraceOpen] = useState(false);
   const [confirmId, setConfirmId] = useState<number | null>(null);
+  // 副作用工具的确认请求队列：同时来多枚时不互相覆盖，按到达顺序答复。
+  const [toolConfirms, setToolConfirms] = useState<ConfirmEvent[]>([]);
 
   const activeIdRef = useRef<number | null>(null);
   activeIdRef.current = activeId;
@@ -103,6 +106,14 @@ export function ChatPage() {
           } satisfies ToolChip,
         });
       },
+      // 归属对不上的确认没人会答：当场拒绝，别让它一直挂到工具超时。
+      onConfirm: (event) => {
+        if (event.sessionId !== activeIdRef.current) {
+          void confirmTool(event.id, false).catch(() => {});
+          return;
+        }
+        setToolConfirms((prev) => [...prev, event]);
+      },
       onError: (event) => {
         if (event.sessionId !== activeIdRef.current) return;
         dispatch({ type: "error" });
@@ -132,6 +143,7 @@ export function ChatPage() {
     setTraces([]);
     setTurnError(null);
     setTraceOpen(false);
+    setToolConfirms([]);
     dispatch({ type: "reset" });
 
     void (async () => {
@@ -213,6 +225,16 @@ export function ChatPage() {
     setTraceOpen(false);
     void refreshMessages(id);
     void refreshTraces(id);
+  }
+
+  async function answerToolConfirm(id: string, approved: boolean) {
+    // 先出队：Go 侧可能已经超时，回传的 false 不是需要打扰用户的错误。
+    setToolConfirms((prev) => prev.filter((item) => item.id !== id));
+    try {
+      await confirmTool(id, approved);
+    } catch (err) {
+      toast.error(errorMessage(err));
+    }
   }
 
   async function confirmDeleteSession() {
@@ -334,6 +356,35 @@ export function ChatPage() {
             </Button>
             <Button variant="destructive" onClick={() => void confirmDeleteSession()}>
               {t("chat:confirmDelete")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={toolConfirms.length > 0}
+        onOpenChange={(next: boolean) => {
+          if (!next && toolConfirms[0]) void answerToolConfirm(toolConfirms[0].id, false);
+        }}
+      >
+        <DialogContent closeLabel={t("common:close")}>
+          <DialogHeader>
+            <DialogTitle>{t("chat:toolConfirmTitle")}</DialogTitle>
+            <DialogDescription>{t("chat:toolConfirmHint", { name: toolConfirms[0]?.tool ?? "" })}</DialogDescription>
+          </DialogHeader>
+          <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted p-3 text-xs">
+            {toolConfirms[0]?.args || t("chat:toolConfirmNoArgs")}
+          </pre>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => {
+              if (toolConfirms[0]) void answerToolConfirm(toolConfirms[0].id, false);
+            }}>
+              {t("chat:toolReject")}
+            </Button>
+            <Button onClick={() => {
+              if (toolConfirms[0]) void answerToolConfirm(toolConfirms[0].id, true);
+            }}>
+              {t("chat:toolAllow")}
             </Button>
           </DialogFooter>
         </DialogContent>

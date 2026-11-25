@@ -374,6 +374,17 @@ func classify(err error, pending ToolEvent) (ErrorEvent, *ToolEvent) {
 	if errors.Is(err, context.Canceled) {
 		return ErrorEvent{Code: apperr.AICancelled, Msg: "run cancelled"}, nil
 	}
+	// 工具超时与模型超时都是 DeadlineExceeded，靠 pending 区分：工具被掐时
+	// 那枚 calling 芯片还挂着，模型超时发生在工具调用之前（pending 为空）。
+	if errors.Is(err, context.DeadlineExceeded) {
+		if pending.Status == ToolStatusCalling {
+			failed := pending
+			failed.Status = ToolStatusFailed
+			failed.Detail = clip(err.Error())
+			return ErrorEvent{Code: apperr.AIToolFailed, Msg: err.Error()}, &failed
+		}
+		return ErrorEvent{Code: apperr.AIModelCall, Msg: err.Error()}, nil
+	}
 	var ae *apperr.Error
 	if errors.As(err, &ae) {
 		if pending.Status != ToolStatusCalling {

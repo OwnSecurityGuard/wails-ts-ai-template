@@ -24,16 +24,18 @@ type ChatService struct {
 	factory     ai.ModelFactory
 	emitter     ai.Emitter
 	credentials credentialStore
+	registry    *ai.ToolRegistry
+	confirmer   *ai.ConfirmGate
 }
 
 // NewChatService 接收 runner 而不是自己 new：组合根要持有同一个实例做关窗清理，
 // 又不能把清理方法暴露成 Wails 服务方法（那会给前端多一个不该有的能力）。
 // 参数列表是绑定层的稳定面，不在这里加 store 注入参数；测试用包内构造函数。
-func NewChatService(s *store.Store, settings *SettingsService, envCredential string, factory ai.ModelFactory, emitter ai.Emitter, runner *ai.Runner) *ChatService {
-	return newChatServiceWithStore(s, settings, factory, emitter, runner, newMemoryCredentialStore(envCredential))
+func NewChatService(s *store.Store, settings *SettingsService, envCredential string, factory ai.ModelFactory, emitter ai.Emitter, runner *ai.Runner, registry *ai.ToolRegistry, confirmer *ai.ConfirmGate) *ChatService {
+	return newChatServiceWithStore(s, settings, factory, emitter, runner, registry, confirmer, newMemoryCredentialStore(envCredential))
 }
 
-func newChatServiceWithStore(s *store.Store, settings *SettingsService, factory ai.ModelFactory, emitter ai.Emitter, runner *ai.Runner, credentials credentialStore) *ChatService {
+func newChatServiceWithStore(s *store.Store, settings *SettingsService, factory ai.ModelFactory, emitter ai.Emitter, runner *ai.Runner, registry *ai.ToolRegistry, confirmer *ai.ConfirmGate, credentials credentialStore) *ChatService {
 	return &ChatService{
 		store:       s,
 		settings:    settings,
@@ -41,6 +43,8 @@ func newChatServiceWithStore(s *store.Store, settings *SettingsService, factory 
 		factory:     factory,
 		emitter:     emitter,
 		credentials: credentials,
+		registry:    registry,
+		confirmer:   confirmer,
 	}
 }
 
@@ -150,11 +154,18 @@ func (svc *ChatService) Send(sessionID int64, userText string) error {
 	if err != nil {
 		return err
 	}
-	tools, err := ai.ToolsFor(
-		&demoItemSource{repo: svc.store.Demo, workspaceID: workspaceID},
-		&workspaceFileSource{dir: dir},
-		enabled,
-	)
+	files := &workspaceFileSource{dir: dir}
+	scope := ai.ToolScope{
+		SessionID:   sessionID,
+		WorkspaceID: workspaceID,
+		Items:       &demoItemSource{repo: svc.store.Demo, workspaceID: workspaceID},
+		Files:       files,
+		Writes:      files,
+	}
+	if svc.registry == nil {
+		return apperr.New(apperr.ValidationFailed, "tool registry is not configured")
+	}
+	tools, err := svc.registry.Resolve(ai.WithToolScope(context.Background(), scope), enabled)
 	if err != nil {
 		return err
 	}
@@ -192,6 +203,15 @@ func (svc *ChatService) Stop() (bool, error) {
 
 func (svc *ChatService) Busy() (bool, error) {
 	return svc.runner.Busy(), nil
+}
+
+// ConfirmTool 回传 ai:confirm 的用户决定。id 已处理/已超时时返回 false，
+// 不报错：重复点击不该在 UI 上弹一个无意义的失败提示。
+func (svc *ChatService) ConfirmTool(id string, approved bool) (bool, error) {
+	if svc.confirmer == nil {
+		return false, nil
+	}
+	return svc.confirmer.Resolve(id, approved), nil
 }
 
 // workspaceContext 把工作区的记忆与启用的技能拼进系统提示词，并给出工具开关。

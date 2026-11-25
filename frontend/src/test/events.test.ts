@@ -26,33 +26,35 @@ beforeEach(() => {
 });
 
 describe("subscribeAi", () => {
-  it("订阅五个 AI 事件并把 data 分发给对应 handler", () => {
+  it("订阅六个 AI 事件并把 data 分发给对应 handler", () => {
     const handlers = {
-      onToken: vi.fn(), onTool: vi.fn(), onError: vi.fn(), onDone: vi.fn(), onTrace: vi.fn(),
+      onToken: vi.fn(), onTool: vi.fn(), onConfirm: vi.fn(), onError: vi.fn(), onDone: vi.fn(), onTrace: vi.fn(),
     };
     subscribeAi(handlers);
     expect([...runtime.listeners.keys()].sort()).toEqual(
-      ["ai:done", "ai:error", "ai:token", "ai:tool", "ai:trace"],
+      ["ai:confirm", "ai:done", "ai:error", "ai:token", "ai:tool", "ai:trace"],
     );
 
     runtime.listeners.get("ai:token")?.({ data: { sessionId: 7, delta: "你好" } });
     runtime.listeners.get("ai:tool")?.({ data: { sessionId: 7, callId: "c1", status: "calling" } });
+    runtime.listeners.get("ai:confirm")?.({ data: { sessionId: 7, id: "1", tool: "workspace_write", args: "{}" } });
     runtime.listeners.get("ai:error")?.({ data: { sessionId: 7, code: "ai.failed", msg: "x" } });
     runtime.listeners.get("ai:done")?.({ data: { sessionId: 7 } });
     runtime.listeners.get("ai:trace")?.({ data: { sessionId: 7, model: "gpt-4o", steps: [] } });
 
     expect(handlers.onToken).toHaveBeenCalledWith("你好", 7);
     expect(handlers.onTool).toHaveBeenCalledWith({ sessionId: 7, callId: "c1", status: "calling" });
+    expect(handlers.onConfirm).toHaveBeenCalledWith({ sessionId: 7, id: "1", tool: "workspace_write", args: "{}" });
     expect(handlers.onError).toHaveBeenCalledWith({ sessionId: 7, code: "ai.failed", msg: "x" });
     expect(handlers.onDone).toHaveBeenCalledWith(7);
     expect(handlers.onTrace).toHaveBeenCalledWith({ sessionId: 7, model: "gpt-4o", steps: [] });
   });
 
-  it("返回的退订函数把五个监听全摘掉", () => {
+  it("返回的退订函数把六个监听全摘掉", () => {
     const off = subscribeAi({
-      onToken: vi.fn(), onTool: vi.fn(), onError: vi.fn(), onDone: vi.fn(), onTrace: vi.fn(),
+      onToken: vi.fn(), onTool: vi.fn(), onConfirm: vi.fn(), onError: vi.fn(), onDone: vi.fn(), onTrace: vi.fn(),
     });
-    expect(runtime.listeners.size).toBe(5);
+    expect(runtime.listeners.size).toBe(6);
     off();
     expect(runtime.listeners.size).toBe(0);
   });

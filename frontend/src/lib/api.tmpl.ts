@@ -31,7 +31,7 @@ export type WorkspaceSkill = GeneratedWorkspaceSkill;
 
 // trace 的载荷类型来自 ai 包（不是 service）：事件在 lib/events.ts 解包，
 // 但页面只认这个出口，跟 ChatMessage 一样不直连 bindings/。
-export type { TraceEvent, TraceStep } from "../../bindings/{{.ModulePath}}/internal/ai/models";
+export type { ConfirmEvent, TraceEvent, TraceStep } from "../../bindings/{{.ModulePath}}/internal/ai/models";
 // 落库后的运行记录：Trace 字段与事件同形，前端两处共用一个渲染器。
 export type TraceRun = GeneratedTraceRun;
 
@@ -241,6 +241,12 @@ export async function stopChat(): Promise<boolean> {
 
 export async function chatBusy(): Promise<boolean> {
   return ChatService.Busy();
+}
+
+// 副作用工具的确认回传。id 来自 ai:confirm；Go 侧对重复/超时 id 返回 false，
+// 这里不把它当错误——用户晚点一下不该弹失败提示。
+export async function confirmTool(id: string, approved: boolean): Promise<boolean> {
+  return ChatService.ConfirmTool(id, approved);
 }
 
 // --- 更新：状态快照来自 Go 的策略层，下载/替换由 Wails Updater 负责 ---

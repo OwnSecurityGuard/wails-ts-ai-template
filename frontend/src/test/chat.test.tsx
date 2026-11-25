@@ -16,6 +16,7 @@ const api = vi.hoisted(() => ({
   sendChat: vi.fn(),
   stopChat: vi.fn(),
   chatBusy: vi.fn(),
+  confirmTool: vi.fn(),
 }));
 vi.mock("@/lib/api", () => api);
 
@@ -57,6 +58,7 @@ beforeEach(() => {
   api.chatBusy.mockResolvedValue(false);
   api.sendChat.mockResolvedValue(undefined);
   api.stopChat.mockResolvedValue(true);
+  api.confirmTool.mockResolvedValue(true);
   api.createSession.mockResolvedValue(S3);
   api.deleteSession.mockResolvedValue(undefined);
 });
@@ -215,6 +217,35 @@ describe("ChatPage", () => {
     expect(screen.getByText("会话二")).not.toBeVisible();
     await user.click(screen.getByRole("button", { name: "展开会话列表" }));
     expect(screen.getByText("会话二")).toBeVisible();
+  });
+
+  it("副作用工具确认：弹对话框，允许后把 id 和决定回传", async () => {
+    const user = userEvent.setup();
+    await ready();
+    act(() => {
+      captured.onConfirm({ sessionId: 1, id: "req-1", tool: "workspace_write", args: "{\"path\":\"a.txt\"}" });
+    });
+    expect(await screen.findByText("允许执行这个工具？")).toBeInTheDocument();
+    expect(screen.getByText(/workspace_write/)).toBeInTheDocument();
+    expect(screen.getByText("{\"path\":\"a.txt\"}")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "允许" }));
+    await waitFor(() => expect(api.confirmTool).toHaveBeenCalledWith("req-1", true));
+  });
+
+  it("副作用工具确认：拒绝不回传允许；别的会话的请求当场拒绝", async () => {
+    const user = userEvent.setup();
+    await ready();
+    act(() => {
+      captured.onConfirm({ sessionId: 2, id: "other", tool: "workspace_write", args: "{}" });
+    });
+    await waitFor(() => expect(api.confirmTool).toHaveBeenCalledWith("other", false));
+
+    act(() => {
+      captured.onConfirm({ sessionId: 1, id: "req-2", tool: "workspace_write", args: "{}" });
+    });
+    expect(await screen.findByText("允许执行这个工具？")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "拒绝" }));
+    await waitFor(() => expect(api.confirmTool).toHaveBeenCalledWith("req-2", false));
   });
 
   it("ui-store 的新建请求：挂载后消费计数器，自动建会话", async () => {

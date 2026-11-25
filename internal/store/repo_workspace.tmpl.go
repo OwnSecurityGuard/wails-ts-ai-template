@@ -103,16 +103,30 @@ func (r *WorkspaceRepo) SetCurrent(id int64) error {
 	return nil
 }
 
-// defaultToolNames 与 internal/ai 的 Tool* 常量逐字对齐。store 不 import ai：
+// defaultTools 与 internal/ai 的 Tool* 常量逐字对齐。store 不 import ai：
 // 数据层不认识工具实现，只负责给每个工作区种一份默认开关。
-var defaultToolNames = []string{"query_items", "current_time", "workspace_files"}
+// workspace_write 默认关闭：有副作用的工具必须由用户显式打开，再由确认门逐次放行。
+var defaultTools = []struct {
+	name    string
+	enabled bool
+}{
+	{"query_items", true},
+	{"current_time", true},
+	{"workspace_files", true},
+	{"workspace_write", false},
+}
 
 // seedWorkspaceTools 给新工作区补默认工具开关。幂等：迁移与 Create 都会调。
+// INSERT OR IGNORE 不覆盖用户已改过的值——包括老工作区里尚无的新工具行。
 func seedWorkspaceTools(e *xorm.Engine, workspaceID int64) error {
-	for _, name := range defaultToolNames {
+	for _, tool := range defaultTools {
+		enabled := 0
+		if tool.enabled {
+			enabled = 1
+		}
 		if _, err := e.Exec(
-			"INSERT OR IGNORE INTO `workspace_skill` (`workspace_id`,`kind`,`name`,`description`,`content`,`enabled`,`created_at`,`updated_at`) VALUES (?,?,?,?,?,1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",
-			workspaceID, model.SkillKindTool, name, "", "",
+			"INSERT OR IGNORE INTO `workspace_skill` (`workspace_id`,`kind`,`name`,`description`,`content`,`enabled`,`created_at`,`updated_at`) VALUES (?,?,?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",
+			workspaceID, model.SkillKindTool, tool.name, "", "", enabled,
 		); err != nil {
 			return err
 		}

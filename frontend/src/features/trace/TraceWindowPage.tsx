@@ -81,6 +81,8 @@ export function TraceWindowPage() {
       setRunningId(event.sessionId);
       setLastEvent(t("trace:lastTool", { name: event.name }));
     },
+    // 观察窗只读，不替用户回答确认；请求会由主窗口处理或 Go 侧超时按拒绝。
+    onConfirm: () => {},
     onError: () => {
       setRunningId(null);
       setLastEvent(t("trace:lastError"));

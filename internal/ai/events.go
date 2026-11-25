@@ -8,6 +8,9 @@ const (
 	EventTool  = "ai:tool"
 	EventError = "ai:error"
 	EventDone  = "ai:done"
+	// EventConfirm 是副作用工具执行前的确认请求。独立于 ai:tool：
+	// 那枚三态芯片归模型调用，确认请求有自己的 id 和"允许/拒绝"动作。
+	EventConfirm = "ai:confirm"
 	// EventTrace 是每轮结束后的本地观测快照（trace.go 采）。排在 done/error 之后发，
 	// 前端拿到时这一轮的收尾已经做完，不会和流式正文抢渲染。
 	EventTrace = "ai:trace"
@@ -47,6 +50,16 @@ type ToolEvent struct {
 	Name      string `json:"name"`
 	Status    string `json:"status"`
 	Detail    string `json:"detail"`
+}
+
+// ConfirmEvent 是 ai:confirm 的 payload。ID 由 ConfirmGate 生成，
+// 前端按它调用 ChatService.ConfirmTool(id, approved) 回传决定。
+// Args 已截断：确认框只要能看出"要写什么"，不是完整审计日志。
+type ConfirmEvent struct {
+	SessionID int64  `json:"sessionId"`
+	ID        string `json:"id"`
+	Tool      string `json:"tool"`
+	Args      string `json:"args"`
 }
 
 // ErrorEvent 是 ai:error 的 payload。Code 一定是 apperr 码表里的一个，

@@ -3,8 +3,8 @@
 // 真机链路仍需端到端跑一次。
 import { Events } from "@wailsio/runtime";
 
-import { AiDone, AiError, AiToken, AiTool, AiTrace } from "../../bindings/events";
-import type { ErrorEvent, ToolEvent, TraceEvent } from "../../bindings/{{.ModulePath}}/internal/ai/models";
+import { AiConfirm, AiDone, AiError, AiToken, AiTool, AiTrace } from "../../bindings/events";
+import type { ConfirmEvent, ErrorEvent, ToolEvent, TraceEvent } from "../../bindings/{{.ModulePath}}/internal/ai/models";
 
 // 五类事件都带 sessionId：handler 拿到它，由页面决定要不要消费。
 // token/done 从裸文本 / void 改成结构体，解包只在这里做一次。
@@ -12,6 +12,7 @@ import type { ErrorEvent, ToolEvent, TraceEvent } from "../../bindings/{{.Module
 export type AiHandlers = {
   onToken: (delta: string, sessionId: number) => void;
   onTool: (event: ToolEvent) => void;
+  onConfirm: (event: ConfirmEvent) => void;
   onError: (event: ErrorEvent) => void;
   onDone: (sessionId: number) => void;
   onTrace: (event: TraceEvent) => void;
@@ -65,6 +66,7 @@ export function subscribeAi(handlers: AiHandlers): () => void {
     // ToolEvent / ErrorEvent / DoneEvent / TraceEvent——不用手写 any，也不用写字面量事件名。
     Events.On(AiToken, (event) => handlers.onToken(event.data.delta, event.data.sessionId)),
     Events.On(AiTool, (event) => handlers.onTool(event.data)),
+    Events.On(AiConfirm, (event) => handlers.onConfirm(event.data)),
     Events.On(AiError, (event) => handlers.onError(event.data)),
     Events.On(AiDone, (event) => handlers.onDone(event.data.sessionId)),
     Events.On(AiTrace, (event) => handlers.onTrace(event.data)),

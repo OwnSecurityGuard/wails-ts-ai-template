@@ -133,8 +133,14 @@ func TestWorkspaceMemoryAndSkillsUpsert(t *testing.T) {
 		t.Fatalf("记忆 = %q, want 第二版（重复写不能撞唯一键）", got)
 	}
 	skills, err := s.Workspace.Skills(model.DefaultWorkspaceID, false)
-	if err != nil || len(skills) != 3 {
-		t.Fatalf("默认工具 = %d, err %v, want 3", len(skills), err)
+	if err != nil || len(skills) != 4 {
+		t.Fatalf("默认工具 = %d, err %v, want 4", len(skills), err)
+	}
+	// 有副作用的工具默认关闭，用户不主动开就不该进工具集。
+	for _, sk := range skills {
+		if sk.Name == "workspace_write" && sk.Enabled {
+			t.Fatal("workspace_write 默认应关闭")
+		}
 	}
 	// 按 (workspace_id,kind,name) 查重：关掉再开都应该只有一行。
 	skills[0].Enabled = false
@@ -147,8 +153,8 @@ func TestWorkspaceMemoryAndSkillsUpsert(t *testing.T) {
 		t.Fatalf("再开工具: %v", err)
 	}
 	all, _ := s.Workspace.Skills(model.DefaultWorkspaceID, false)
-	if len(all) != 3 {
-		t.Fatalf("工具/技能总行数 = %d, want 3", len(all))
+	if len(all) != 4 {
+		t.Fatalf("工具/技能总行数 = %d, want 4", len(all))
 	}
 	enabled, _ := s.Workspace.Skills(model.DefaultWorkspaceID, true)
 	if len(enabled) != 3 {

@@ -25,14 +25,14 @@
   "save": "Save",
   "saved": "Saved",
   "skillsTitle": "Skills & tools",
-  "skillsHint": "Toggles decide which built-in tools are mounted; skill instructions are appended to the system prompt",
+  "skillsHint": "Toggles decide which tools are mounted; skill instructions are appended to the system prompt",
   "enabled": "Enabled",
   "deleteSkill": "Delete skill",
   "skillNamePlaceholder": "Skill name",
   "skillContentPlaceholder": "Skill instructions (Markdown)",
   "addSkill": "Add skill",
   "directoryTitle": "File root",
-  "directoryHint": "The model can read files here via the read-only workspace_files tool; deleting the workspace leaves the directory intact",
+  "directoryHint": "The model can read files here; writing is off by default and needs your confirmation each time. Deleting the workspace leaves the directory intact",
   "copy": "Copy path",
   "copied": "Path copied",
   "renameTitle": "Rename workspace",
@@ -42,5 +42,6 @@
   "cancel": "Cancel",
   "toolQueryItems": "Query demo items",
   "toolCurrentTime": "Current time",
-  "toolWorkspaceFiles": "Workspace files"
+  "toolWorkspaceFiles": "Workspace files",
+  "toolWorkspaceWrite": "Write workspace files (needs confirmation)"
 }

@@ -15,6 +15,9 @@ const (
 	ToolQueryItems     = "query_items"
 	ToolCurrentTime    = "current_time"
 	ToolWorkspaceFiles = "workspace_files"
+	// ToolWorkspaceWrite 有副作用且默认关闭：用户在工作区页打开开关后，
+	// 每次调用还会经 ConfirmGate 等一次确认。改名要连 store 的默认开关一起改。
+	ToolWorkspaceWrite = "workspace_write"
 )
 
 // FileSource 是工作区目录对工具的全部要求：列文件名、按名读文本。
@@ -22,6 +25,12 @@ const (
 type FileSource interface {
 	ListFiles() ([]string, error)
 	ReadFile(name string) (string, error)
+}
+
+// FileWriter 是工作区写工具的唯一出口。路径校验必须在实现里做（它知道根目录），
+// ai 层只负责把模型的入参翻译过来。
+type FileWriter interface {
+	WriteFile(name, content string) error
 }
 
 // ItemRow 是工具看得见的商品形状。为什么不在这里用 model.DemoItem：
@@ -100,7 +109,7 @@ func Tools(src ItemSource) ([]tool.BaseTool, error) { return ToolsFor(src, nil, 
 func ToolsFor(src ItemSource, files FileSource, enabled map[string]bool) ([]tool.BaseTool, error) {
 	on := func(name string) bool { return enabled == nil || enabled[name] }
 	out := make([]tool.BaseTool, 0, 3)
-	if on(ToolQueryItems) {
+	if on(ToolQueryItems) && src != nil {
 		q, err := NewQueryItemsTool(src)
 		if err != nil {
 			return nil, apperr.New(apperr.DBInitFailed, "build query_items: "+err.Error())
@@ -123,3 +132,67 @@ func ToolsFor(src ItemSource, files FileSource, enabled map[string]bool) ([]tool
 	}
 	return out, nil
 }
+
+// --- 有副作用的工具 ---
+
+const workspaceWriteMaxBytes = 64 * 1024
+
+type workspaceWriteInput struct {
+	Path    string `json:"path" jsonschema_description:"工作区内的相对文件名，不存在则创建"`
+	Content string `json:"content" jsonschema_description:"要写入的完整文本内容"`
+}
+
+type workspaceWriteOutput struct {
+	Path  string `json:"path"`
+	Bytes int    `json:"bytes"`
+}
+
+// NewWorkspaceWriteTool 写入工作区文件。它自己不做路径校验——那在 FileWriter 实现里，
+// 那里才知道根目录；也不弹确认——那是 Registry 统一挂的 ConfirmGate。
+func NewWorkspaceWriteTool(dst FileWriter) (tool.BaseTool, error) {
+	return utils.InferTool(ToolWorkspaceWrite, "写入当前工作区目录下的文本文件（执行前需要用户确认）",
+		func(_ context.Context, in *workspaceWriteInput) (*workspaceWriteOutput, error) {
+			if in.Path == "" {
+				return nil, apperr.New(apperr.ValidationFailed, "path is required")
+			}
+			if len(in.Content) > workspaceWriteMaxBytes {
+				return nil, apperr.New(apperr.ValidationFailed, "content exceeds 64 KiB")
+			}
+			if err := dst.WriteFile(in.Path, in.Content); err != nil {
+				return nil, err
+			}
+			return &workspaceWriteOutput{Path: in.Path, Bytes: len(in.Content)}, nil
+		})
+}
+
+// BuiltinToolProvider 是模板自带的工具来源。从 ctx 的 ToolScope 取每轮的数据源，
+// 所以 provider 本身无状态、可以在组合根注册一次。
+type BuiltinToolProvider struct{}
+
+func (BuiltinToolProvider) Name() string { return "built-in" }
+
+func (BuiltinToolProvider) Tools(ctx context.Context) ([]tool.BaseTool, error) {
+	scope, ok := ScopeFrom(ctx)
+	if !ok {
+		return nil, apperr.New(apperr.ValidationFailed, "tool scope is required")
+	}
+	// 没有数据源就不挂对应工具：给模型一个必然报错的工具比不给更糟。
+	out, err := ToolsFor(scope.Items, scope.Files, map[string]bool{
+		ToolQueryItems:     scope.Items != nil,
+		ToolCurrentTime:    true,
+		ToolWorkspaceFiles: scope.Files != nil,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if scope.Writes != nil {
+		w, err := NewWorkspaceWriteTool(scope.Writes)
+		if err != nil {
+			return nil, apperr.New(apperr.AIToolFailed, "build workspace_write: "+err.Error())
+		}
+		out = append(out, ConfirmWrap(w))
+	}
+	return out, nil
+}
+
+var _ ToolProvider = BuiltinToolProvider{}

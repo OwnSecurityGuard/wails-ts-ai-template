@@ -25,14 +25,14 @@
   "save": "保存",
   "saved": "已保存",
   "skillsTitle": "技能与工具",
-  "skillsHint": "开关决定本轮对话挂载哪些内置工具；技能说明会附加到系统提示词",
+  "skillsHint": "开关决定本轮对话挂载哪些工具；技能说明会附加到系统提示词",
   "enabled": "启用",
   "deleteSkill": "删除技能",
   "skillNamePlaceholder": "技能名称",
   "skillContentPlaceholder": "技能说明（Markdown）",
   "addSkill": "添加技能",
   "directoryTitle": "文件根目录",
-  "directoryHint": "模型可通过 workspace_files 工具只读访问这里的文件；删除工作区不会删除该目录",
+  "directoryHint": "模型可通过工具读取这里的文件；写入工具默认关闭，开启后每次写入都需要你确认。删除工作区不会删除该目录",
   "copy": "复制路径",
   "copied": "路径已复制",
   "renameTitle": "重命名工作区",
@@ -42,5 +42,6 @@
   "cancel": "取消",
   "toolQueryItems": "查询演示商品",
   "toolCurrentTime": "当前时间",
-  "toolWorkspaceFiles": "工作区文件"
+  "toolWorkspaceFiles": "工作区文件",
+  "toolWorkspaceWrite": "写入工作区文件（需确认）"
 }

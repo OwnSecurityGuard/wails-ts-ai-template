@@ -64,13 +64,23 @@ func (e *collectEmitter) has(name string) bool {
 	return false
 }
 
+// newTestTools 在测试里复现组合根的注册动作：provider 由外部挂进来，
+// service 自己不认识任何具体工具来源。
+func newTestTools(em ai.Emitter) (*ai.ToolRegistry, *ai.ConfirmGate) {
+	gate := ai.NewConfirmGate(em)
+	registry := ai.NewToolRegistry(ai.DefaultToolTimeout, gate)
+	_ = registry.Register(ai.BuiltinToolProvider{})
+	return registry, gate
+}
+
 func newChat(t *testing.T, envCredential string) (*ChatService, *collectEmitter, *store.Store) {
 	t.Helper()
 	s := newStore(t)
 	// factory 在这里被换成假模型：没有这个口子，本包的测试就得联网（Task 16 的边界规则）。
 	factory := func(context.Context, ai.ModelConfig) (eimodel.ToolCallingChatModel, error) { return &stubModel{}, nil }
 	em := &collectEmitter{}
-	return NewChatService(s, NewSettingsService(s), envCredential, factory, em, ai.NewRunner()), em, s
+	registry, gate := newTestTools(em)
+	return NewChatService(s, NewSettingsService(s), envCredential, factory, em, ai.NewRunner(), registry, gate), em, s
 }
 
 func waitEvent(t *testing.T, em *collectEmitter, name string) {
@@ -290,7 +300,8 @@ func TestSendWhileRunningIsRejected(t *testing.T) {
 	s := newStore(t)
 	hanging := func(context.Context, ai.ModelConfig) (eimodel.ToolCallingChatModel, error) { return &hangModel{}, nil }
 	em := &collectEmitter{}
-	svc := NewChatService(s, NewSettingsService(s), "env-cred", hanging, em, ai.NewRunner())
+	registry, gate := newTestTools(em)
+	svc := NewChatService(s, NewSettingsService(s), "env-cred", hanging, em, ai.NewRunner(), registry, gate)
 	if err := svc.settings.SetAIConfig(AIConfig{BaseURL: "https://x", Model: "m", Temperature: 0.5, ContextN: 8}); err != nil {
 		t.Fatal(err)
 	}

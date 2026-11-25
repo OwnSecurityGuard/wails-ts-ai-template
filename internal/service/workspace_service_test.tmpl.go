@@ -133,3 +133,41 @@ func TestWorkspaceFileSourceReadsOnlyInsideWorkspace(t *testing.T) {
 		}
 	}
 }
+
+// 写工具与读工具共用同一条路径守卫：越界与软链逃逸都必须在落盘前被挡住。
+func TestWorkspaceFileSourceWritesOnlyInsideWorkspace(t *testing.T) {
+	dir := t.TempDir()
+	outside := t.TempDir()
+	outsideFile := filepath.Join(outside, "secret.txt")
+	if err := os.WriteFile(outsideFile, []byte("original"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	src := &workspaceFileSource{dir: dir}
+
+	if err := src.WriteFile("new.txt", "hello"); err != nil {
+		t.Fatalf("WriteFile 新文件: %v", err)
+	}
+	if got, err := src.ReadFile("new.txt"); err != nil || got != "hello" {
+		t.Fatalf("读回 = %q, err %v, want hello", got, err)
+	}
+	for _, path := range []string{
+		"../secret.txt",
+		"..\\secret.txt",
+		filepath.Join(outside, "secret.txt"),
+	} {
+		if err := src.WriteFile(path, "changed"); apperr.Code(err) != apperr.ValidationFailed && apperr.Code(err) != apperr.DBNotFound {
+			t.Fatalf("WriteFile(%q) code = %q, want 拒绝", path, apperr.Code(err))
+		}
+	}
+	if body, err := os.ReadFile(outsideFile); err != nil || string(body) != "original" {
+		t.Fatalf("越界文件被改写了: %q, err %v", body, err)
+	}
+
+	// Windows 上建软链可能需要额外权限，建不了就跳过这一支。
+	link := filepath.Join(dir, "escape.txt")
+	if err := os.Symlink(outsideFile, link); err == nil {
+		if err := src.WriteFile("escape.txt", "changed"); apperr.Code(err) != apperr.ValidationFailed {
+			t.Fatalf("软链逃逸 code = %q, want validation.failed", apperr.Code(err))
+		}
+	}
+}
